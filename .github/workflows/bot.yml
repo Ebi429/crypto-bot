@@ -23,7 +23,7 @@ jobs:
       - run: python bot.py
         env:
           ONCE: "1"
-          EXCHANGE: binance
+                              EXCHANGE: binanceus
           SYMBOL: BTC/USDT
           TIMEFRAME: 1h
           DRY_RUN: "1"
