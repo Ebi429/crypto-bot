@@ -1,0 +1,41 @@
+name: crypto-bot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    concurrency: crypto-bot
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install ccxt
+
+      - run: python bot.py
+        env:
+          ONCE: "1"
+          EXCHANGE: binance
+          SYMBOL: BTC/USDT
+          TIMEFRAME: 1h
+          DRY_RUN: "1"
+          RISK_PER_TRADE: "0.01"
+          MAX_QUOTE_PER_TRADE: "100"
+          API_KEY: ${{ secrets.API_KEY }}
+          API_SECRET: ${{ secrets.API_SECRET }}
+
+      - name: ذخیره وضعیت
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add bot_state.json || true
+          git diff --cached --quiet || git commit -m "state $(date -u +%FT%TZ)"
+          git push
