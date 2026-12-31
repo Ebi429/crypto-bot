@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f16">
+<title>ربات کریپتو</title>
+<style>
+:root{--bg:#0a0f16;--card:#121a24;--line:#1f2b3a;--txt:#e7eef6;--mut:#8b9bb0;--g:#2ee6a8;--y:#f5c542;--b:#3ba7ff;--r:#ff5b6e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding-bottom:78px}
+header{position:sticky;top:0;z-index:5;background:rgba(10,15,22,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:10px}
+h1{font-size:16px;margin:0;font-weight:800}
+.sub{color:var(--mut);font-size:11px;margin-top:3px}
+.badge{font-size:10px;padding:4px 9px;border-radius:999px;font-weight:800}
+.badge.live{background:rgba(46,230,168,.14);color:var(--g);border:1px solid rgba(46,230,168,.4)}
+.badge.dry{background:rgba(59,167,255,.14);color:var(--b);border:1px solid rgba(59,167,255,.4)}
+main{padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:12px;margin:0 0 10px;color:#b9c7d8;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.big{font-size:27px;font-weight:800}
+.mut{color:var(--mut);font-size:11px}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.b{color:var(--b)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,19,27,.97);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;padding:5px 0;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--g)}
+nav i{font-size:17px;font-style:normal;line-height:1}
+.tab{display:none}.tab.on{display:block}
+.btn{display:block;text-align:center;text-decoration:none;background:#182434;border:1px solid var(--line);color:var(--txt);padding:12px;border-radius:12px;font-weight:700;font-size:13px;margin-bottom:8px}
+.btn.p{background:linear-gradient(135deg,#1c8f68,#2ee6a8);color:#05170f;border:0}
+.btn.d{background:#2a1620;border-color:#5b2334;color:#ff8a97}
+.item{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.item:last-child{border:0}
+.bar{height:5px;border-radius:99px;background:#1c2836;margin-top:6px;overflow:hidden}
+.bar>span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:10px;color:var(--mut);margin-top:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-inline-end:4px}
+.empty{color:var(--mut);font-size:12px;text-align:center;padding:12px 0}
+</style>
+</head>
+<body>
+<header><div style="flex:1"><h1>ربات کریپتو</h1><div class="sub" id="updated">در حال بارگذاری…</div></div><span class="badge" id="badge">…</span></header>
+<main>
+<section class="tab on" id="tab0"></section>
+<section class="tab" id="tab1"></section>
+<section class="tab" id="tab2"></section>
+<section class="tab" id="tab3"></section>
+</main>
+<nav>
+<button class="on" data-i="0"><i>▦</i>داشبورد</button>
+<button data-i="1"><i>◎</i>اسکن</button>
+<button data-i="2"><i>⇄</i>معاملات</button>
+<button data-i="3"><i>⚙</i>کنترل</button>
+</nav>
+<script>
+(function(){
+var REPO='Ebi429/crypto-bot';
+var ACT='https://github.com/'+REPO+'/actions/workflows/bot.yml';
+var EDIT='https://github.com/'+REPO+'/blob/main/.github/workflows/bot.yml';
+var D=null;
+function nf(x,d){if(x===null||x===undefined||isNaN(x))return '—';return Number(x).toLocaleString('fa-IR',{maximumFractionDigits:(d===undefined?2:d)});}
+function col(s){return s>=80?'var(--g)':s>=60?'var(--y)':(s>=40?'var(--b)':'var(--r)');}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'همین حالا';if(m<60)return nf(m,0)+' دقیقه پیش';return nf(Math.round(m/60),0)+' ساعت پیش';}
+
+function spark(){
+  var h=(D.equity_history||[]).map(function(p){return p.v;});
+  if(h.length<2)return '<div class="mut" style="margin-top:6px">نمودار بعد از چند اجرا پر می‌شود</div>';
+  var w=300,hh=62,min=Math.min.apply(null,h),max=Math.max.apply(null,h),sp=(max-min)||1;
+  var pts=h.map(function(v,i){return [i*(w/(h.length-1)),hh-6-((v-min)/sp)*(hh-12)];});
+  var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
+  return '<svg viewBox="0 0 '+w+' '+hh+'" style="width:100%;height:62px;margin-top:8px">'
+   +'<path d="'+d+' L'+w+' '+hh+' L0 '+hh+' Z" fill="rgba(46,230,168,.12)"/>'
+   +'<path d="'+d+'" fill="none" stroke="#2ee6a8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+
+function radar(el){
+  var top=(D.scan||[]).slice(0,16);
+  if(!top.length){el.innerHTML='<div class="empty">هنوز اسکنی انجام نشده</div>';return;}
+  var NS='http://www.w3.org/2000/svg',W=340,H=300,cx=170,cy=150,R=116;
+  var svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('style','width:100%;height:auto');
+  function mk(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  var n=top.length;
+  top.forEach(function(s,i){
+    var ang=-Math.PI/2+i*2*Math.PI/n;
+    var x=cx+R*Math.cos(ang), y=cy+R*Math.sin(ang);
+    var c=col(s.score);
+    svg.appendChild(mk('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:c,'stroke-width':2,'stroke-dasharray':'4 4','opacity':.75}));
+    svg.appendChild(mk('circle',{cx:x,cy:y,r:20,fill:'#0e1620',stroke:c,'stroke-width':2.5}));
+    var t1=mk('text',{x:x,y:y-1,'text-anchor':'middle',fill:'#e7eef6','font-size':10,'font-weight':700});
+    t1.textContent=s.base;svg.appendChild(t1);
+    var t2=mk('text',{x:x,y:y+11,'text-anchor':'middle',fill:c,'font-size':9});
+    t2.textContent=s.score;svg.appendChild(t2);
+  });
+  svg.appendChild(mk('circle',{cx:cx,cy:cy,r:36,fill:'#e7eef6'}));
+  var ct=mk('text',{x:cx,y:cy-2,'text-anchor':'middle',fill:'#0a0f16','font-size':12,'font-weight':800});
+  ct.textContent='SCAN';svg.appendChild(ct);
+  var cs=mk('text',{x:cx,y:cy+13,'text-anchor':'middle',fill:'#0a0f16','font-size':11});
+  cs.textContent=top.filter(function(s){return s.score>=70;}).length+'/'+top.length;svg.appendChild(cs);
+  el.innerHTML='';el.appendChild(svg);
+}
+
+function dashHtml(){
+  var p=D.position;
+  var pos=p?('<div class="item"><span>'+esc(p.symbol)+' ('+nf(p.amount,6)+')</span><span class="'+(p.pnl_pct>=0?'g':'r')+'">'+(p.pnl_pct>=0?'+':'')+nf(p.pnl_pct,2)+'%</span></div>')
+          :'<div class="empty">پوزیشن بازی نداریم</div>';
+  var log=(D.log||[]).map(function(l){return '<div class="item">'+esc(l)+'</div>';}).join('');
+  return '<div class="card"><div class="row"><h2>ارزش حساب</h2><span class="mut">'+(D.mode==='dry'?'شبیه‌سازی':'واقعی')+'</span></div>'
+   +'<div class="big">'+nf(D.equity)+' <span class="mut">USDT</span></div>'+spark()+'</div>'
+   +'<div class="card"><div class="row"><h2>مرکز فرمان</h2><span class="mut">'+nf((D.scan||[]).length,0)+' بازار</span></div>'
+   +'<div id="radar"></div>'
+   +'<div class="legend"><span><i class="dot" style="background:var(--g)"></i>۸۰+ قوی</span><span><i class="dot" style="background:var(--y)"></i>۶۰ تا ۷۹ خوب</span><span><i class="dot" style="background:var(--b)"></i>۴۰ تا ۵۹ متوسط</span><span><i class="dot" style="background:var(--r)"></i>ضعیف</span></div></div>'
+   +'<div class="card"><h2>وضعیت پوزیشن</h2>'+pos+'</div>'
+   +'<div class="card"><h2>گزارش زنده</h2>'+log+'</div>';
+}
+
+function scanHtml(){
+  var s=D.scan||[];
+  if(!s.length)return '<div class="card"><div class="empty">هنوز اسکنی ثبت نشده</div></div>';
+  return '<div class="card">'+s.map(function(x){
+    return '<div style="margin-bottom:13px"><div class="row"><b>'+esc(x.base)+'</b><span style="color:'+col(x.score)+';font-weight:800">'+nf(x.score,0)+'</span></div>'
+     +'<div class="bar"><span style="width:'+x.score+'%;background:'+col(x.score)+'"></span></div>'
+     +'<div class="row" style="margin-top:5px"><span class="mut">'+nf(x.price,4)+'$</span>'
+     +'<span class="'+(x.change>=0?'g':'r')+' mut">'+(x.change>=0?'+':'')+nf(x.change,2)+'%</span>'
+     +'<span class="mut">RSI '+nf(x.rsi,0)+'</span></div></div>';
+  }).join('')+'</div>';
+}
+
+function tradesHtml(){
+  var t=D.trades||[],w=0,l=0,sum=0;
+  t.forEach(function(x){if((x.pnl_quote||0)>=0)w++;else l++;sum+=(x.pnl_quote||0);});
+  var p=D.position;
+  var pos=p?('<div class="item"><span>'+esc(p.symbol)+'</span><span>ورود '+nf(p.entry,4)+'$</span></div>'
+    +'<div class="item"><span>حد ضرر</span><span class="r">'+nf(p.stop,4)+'$</span></div>'
+    +'<div class="item"><span>حد سود</span><span class="g">'+nf(p.take,4)+'$</span></div>'
+    +'<div class="item"><span>سود/زیان باز</span><span class="'+(p.pnl_pct>=0?'g':'r')+'">'+(p.pnl_pct>=0?'+':'')+nf(p.pnl_pct,2)+'% ('+nf(p.pnl_quote,2)+'$)</span></div>')
+    :'<div class="empty">فعلاً پوزیشن بازی نیست</div>';
+  var rows=t.map(function(x){
+    var nm={'stop-loss':'حد ضرر','take-profit':'حد سود','cross-down':'کراس نزولی'}[x.reason]||x.reason||'خروج';
+    return '<div class="item"><span>'+esc(x.symbol)+' · '+nm+'</span><span class="'+((x.pnl_quote||0)>=0?'g':'r')+'">'
+      +((x.pnl_quote||0)>=0?'+':'')+nf(x.pnl_quote,2)+'$ ('+nf(x.pnl_pct,2)+'%)</span></div>';
+  }).join('');
+  return '<div class="card"><h2>پوزیشن باز</h2>'+pos+'</div>'
+   +'<div class="card"><h2>خلاصه</h2><div class="row"><span class="mut">معاملات بسته‌شده</span><b>'+nf(t.length,0)+'</b></div>'
+   +'<div class="row"><span class="mut">سودده / ضررده</span><span><b class="g">'+nf(w,0)+'</b> / <b class="r">'+nf(l,0)+'</b></span></div>'
+   +'<div class="row"><span class="mut">جمع سود/زیان</span><b class="'+(sum>=0?'g':'r')+'">'+(sum>=0?'+':'')+nf(sum,2)+'$</b></div></div>'
+   +'<div class="card"><h2>تاریخچه معاملات</h2>'+(rows||'<div class="empty">هنوز معامله‌ای بسته نشده</div>')+'</div>';
+}
+
+function ctrlHtml(){
+  var c=D.config||{};
+  return '<div class="card"><h2>مدیریت ربات</h2>'
+   +'<a class="btn p" href="'+ACT+'" target="_blank">▶ اجرای دستی همین حالا</a>'
+   +'<a class="btn" href="'+EDIT+'" target="_blank">✎ تغییر تنظیمات (DRY_RUN و…)</a>'
+   +'<a class="btn d" href="'+ACT+'" target="_blank">■ خاموش‌کردن ربات</a>'
+   +'<div class="mut">برای خاموش‌کردن کامل: در صفحهٔ Actions روی ⋯ بزن → Disable workflow. برگشت با Enable workflow.</div></div>'
+   +'<div class="card"><h2>تنظیمات فعلی</h2>'
+   +'<div class="item"><span>صرافی</span><b>'+esc(D.exchange)+'</b></div>'
+   +'<div class="item"><span>جفت‌ارز</span><b>'+esc(D.symbol)+'</b></div>'
+   +'<div class="item"><span>تایم‌فریم</span><b>'+esc(D.timeframe)+'</b></div>'
+   +'<div class="item"><span>حالت</span><b>'+(D.mode==='live'?'واقعی':'آزمایشی')+'</b></div>'
+   +'<div class="item"><span>EMA</span><b>'+esc(c.ema||'-')+'</b></div>'
+   +'<div class="item"><span>ریسک هر معامله</span><b>'+nf((c.risk_per_trade||0)*100,1)+'%</b></div>'
+   +'<div class="item"><span>سقف هر خرید</span><b>'+nf(c.max_quote_per_trade,0)+' USDT</b></div>'
+   +'<div class="item"><span>حد سود</span><b>'+nf(c.take_profit_rr,1)+'R</b></div></div>';
+}
+
+function render(){
+  var b=document.getElementById('badge');
+  b.className='badge '+(D.mode==='live'?'live':'dry');
+  b.textContent=D.mode==='live'?'LIVE':'آزمایشی';
+  document.getElementById('updated').textContent='آخرین به‌روزرسانی: '+ago(D.updated_at)+' · '+(D.exchange||'');
+  document.getElementById('tab0').innerHTML=dashHtml();
+  var rd=document.getElementById('radar');
+  if(rd)radar(rd);
+  document.getElementById('tab1').innerHTML=scanHtml();
+  document.getElementById('tab2').innerHTML=tradesHtml();
+  document.getElementById('tab3').innerHTML=ctrlHtml();
+}
+
+function load(){
+  fetch('status.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();})
+  .then(function(j){D=j;render();})
+  .catch(function(){if(!D)document.getElementById('updated').textContent='هنوز داده‌ای نیست — از تب «کنترل» اجرای دستی را بزن';});
+}
+
+var btns=document.querySelectorAll('nav button');
+for(var i=0;i<btns.length;i++){
+  btns[i].onclick=function(){
+    var idx=this.getAttribute('data-i');
+    for(var j=0;j<btns.length;j++)btns[j].className='';
+    this.className='on';
+    for(var k=0;k<4;k++)document.getElementById('tab'+k).className='tab'+(k==idx?' on':'');
+    window.scrollTo(0,0);
+  };
+}
+
+load();
+setInterval(load,60000);
+})();
+</script>
+</body>
+</html>
