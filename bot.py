@@ -378,8 +378,12 @@ class Bot:
 
 def main() -> None:
     bot = Bot(Config())
-    if _env_bool("ONCE", False):
-        bot.tick()
+        if _env_bool("ONCE", False):
+        import report
+        try:
+            bot.tick()
+        finally:
+            report.write(bot)
         return
     signal.signal(signal.SIGINT, lambda *_: bot.stop())
     try:
